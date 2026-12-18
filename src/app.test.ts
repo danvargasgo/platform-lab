@@ -64,13 +64,24 @@ test('metrics count requests by route pattern and leave out /metrics itself', as
   assert.match(res.body, /process_cpu_user_seconds_total/);
 });
 
-test('a worker claims queued jobs one at a time', async () => {
+test('workers claim jobs in order and complete them independently', async () => {
   const store = new MemoryStore();
-  await store.create({ a: 1 });
-  await store.create({ a: 2 });
+  const { id: firstId } = await store.create({ a: 1 });
+  const { id: secondId } = await store.create({ a: 2 });
+
   const first = await store.claimNext();
+  assert.equal(first?.id, firstId);
+  assert.equal(first?.status, 'running');
+
   const second = await store.claimNext();
-  const third = await store.claimNext();
-  assert.notEqual(first?.id, second?.id);
-  assert.equal(third, null);
+  assert.equal(second?.id, secondId);
+  await store.complete(firstId);
+  assert.deepEqual(
+    (await store.list()).map(({ id, status }) => ({ id, status })),
+    [
+      { id: firstId, status: 'done' },
+      { id: secondId, status: 'running' },
+    ],
+  );
+  assert.equal(await store.claimNext(), null);
 });
