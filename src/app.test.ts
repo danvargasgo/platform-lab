@@ -10,14 +10,26 @@ test('health returns ok', async () => {
   assert.deepEqual(res.json(), { status: 'ok' });
 });
 
-test('ready returns 503 when the store is down', async () => {
+test('database outages affect readiness while the process stays live', async (t) => {
   const store = new MemoryStore();
+  let available = false;
   store.ping = async () => {
-    throw new Error('down');
+    if (!available) throw new Error('down');
   };
   const app = buildApp(store);
-  const res = await app.inject({ method: 'GET', url: '/ready' });
-  assert.equal(res.statusCode, 503);
+  t.after(() => app.close());
+
+  const outage = await app.inject({ method: 'GET', url: '/ready' });
+  assert.equal(outage.statusCode, 503);
+  assert.deepEqual(outage.json(), { status: 'database unavailable' });
+
+  const live = await app.inject({ method: 'GET', url: '/health' });
+  assert.equal(live.statusCode, 200);
+
+  available = true;
+  const recovered = await app.inject({ method: 'GET', url: '/ready' });
+  assert.equal(recovered.statusCode, 200);
+  assert.deepEqual(recovered.json(), { status: 'ready' });
 });
 
 test('creating and listing jobs', async () => {
