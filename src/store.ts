@@ -23,19 +23,19 @@ export class MemoryStore implements JobStore {
 
   async create(payload: unknown) {
     const job: Job = { id: this.nextId++, payload, status: 'queued' };
-    this.jobs.push(job);
+    this.jobs.push(structuredClone(job));
     return job;
   }
 
   async list() {
-    return this.jobs.slice(-100).reverse();
+    return structuredClone(this.jobs.slice(-100).reverse());
   }
 
   async claimNext() {
     const job = this.jobs.find((j) => j.status === 'queued');
     if (!job) return null;
     job.status = 'running';
-    return job;
+    return structuredClone(job);
   }
 
   async complete(id: number) {

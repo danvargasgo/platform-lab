@@ -131,3 +131,22 @@ test('POST /jobs rejects null but preserves falsy JSON values', async (t) => {
     assert.equal(created.json().payload, value);
   }
 });
+
+test('MemoryStore isolates stored jobs from caller mutations', async () => {
+  const store = new MemoryStore();
+  const payload = { options: { width: 100 } };
+  const created = await store.create(payload);
+  payload.options.width = 200;
+  created.status = 'done';
+
+  const [listed] = await store.list();
+  assert.equal(listed.status, 'queued');
+  assert.deepEqual(listed.payload, { options: { width: 100 } });
+  listed.status = 'done';
+
+  const claimed = await store.claimNext();
+  assert.ok(claimed);
+  await store.complete(claimed.id);
+  assert.equal(claimed.status, 'running');
+  assert.equal((await store.list())[0].status, 'done');
+});
