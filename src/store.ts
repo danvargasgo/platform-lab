@@ -28,7 +28,7 @@ export class MemoryStore implements JobStore {
   }
 
   async list() {
-    return [...this.jobs];
+    return this.jobs.slice(-100).reverse();
   }
 
   async claimNext() {

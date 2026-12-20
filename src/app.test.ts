@@ -79,9 +79,25 @@ test('workers claim jobs in order and complete them independently', async () => 
   assert.deepEqual(
     (await store.list()).map(({ id, status }) => ({ id, status })),
     [
-      { id: firstId, status: 'done' },
       { id: secondId, status: 'running' },
+      { id: firstId, status: 'done' },
     ],
   );
   assert.equal(await store.claimNext(), null);
+});
+
+test('GET /jobs lists the newest 100 jobs without changing claim order', async (t) => {
+  const store = new MemoryStore();
+  const app = buildApp(store);
+  t.after(() => app.close());
+  const ids: number[] = [];
+  for (let i = 0; i < 101; i++) {
+    ids.push((await store.create({ i })).id);
+  }
+
+  const res = await app.inject({ method: 'GET', url: '/jobs' });
+  assert.equal(res.statusCode, 200);
+  const jobs = res.json<Array<{ id: number }>>();
+  assert.deepEqual(jobs.map((job) => job.id), ids.slice(1).reverse());
+  assert.equal((await store.claimNext())?.id, ids[0]);
 });
