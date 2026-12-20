@@ -109,3 +109,25 @@ test('GET /jobs lists the newest 100 jobs without changing claim order', async (
   assert.deepEqual(jobs.map((job) => job.id), ids.slice(1).reverse());
   assert.equal((await store.claimNext())?.id, ids[0]);
 });
+
+test('POST /jobs rejects null but preserves falsy JSON values', async (t) => {
+  const store = new MemoryStore();
+  const app = buildApp(store);
+  t.after(() => app.close());
+  const submit = (value: unknown) => app.inject({
+    method: 'POST',
+    url: '/jobs',
+    headers: { 'content-type': 'application/json' },
+    payload: JSON.stringify(value),
+  });
+
+  const rejected = await submit(null);
+  assert.equal(rejected.statusCode, 400);
+  assert.deepEqual(await store.list(), []);
+
+  for (const value of [false, 0, '']) {
+    const created = await submit(value);
+    assert.equal(created.statusCode, 201);
+    assert.equal(created.json().payload, value);
+  }
+});
