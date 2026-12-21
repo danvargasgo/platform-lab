@@ -28,7 +28,13 @@ Then, in another terminal:
     curl -X POST localhost:3000/jobs -H 'content-type: application/json' -d '{"task":"resize"}'
     curl localhost:3000/jobs
 
-Watch the worker pick the job up in the compose logs and the status change from queued to done.
+`POST /jobs` returns HTTP 201 with the queued job. For example, the first request against a fresh database returns
+
+```json
+{"id":1,"payload":{"task":"resize"},"status":"queued"}
+```
+
+Run `curl localhost:3000/jobs` again and match the returned ID. The worker moves the job from `queued` through `running` to `done`, so a quick job may already be done on the first check. The list shows the 100 newest jobs in descending ID order. An older job can fall off the list while it is still queued.
 
 ## Design decisions
 
