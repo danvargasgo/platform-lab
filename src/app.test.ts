@@ -170,3 +170,21 @@ test('job endpoints keep database errors out of responses', async (t) => {
   });
   assert.equal(invalid.statusCode, 400);
 });
+
+test('request metrics stay isolated across app instances', async (t) => {
+  const first = buildApp(new MemoryStore());
+  const second = buildApp(new MemoryStore());
+  t.after(() => first.close());
+  t.after(() => second.close());
+
+  await first.inject({ method: 'GET', url: '/health' });
+  await second.inject({ method: 'GET', url: '/jobs' });
+  const scrape = async (app: typeof first) =>
+    (await app.inject({ method: 'GET', url: '/metrics' })).body;
+  const a = await scrape(first);
+  const b = await scrape(second);
+  assert.match(a, /route="\/health"/);
+  assert.doesNotMatch(a, /route="\/jobs"/);
+  assert.match(b, /route="\/jobs"/);
+  assert.doesNotMatch(b, /route="\/health"/);
+});
