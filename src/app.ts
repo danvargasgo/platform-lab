@@ -7,6 +7,15 @@ export function buildApp(store: JobStore) {
 
   registerMetrics(app);
 
+  app.setErrorHandler((error, req, reply) => {
+    if (error instanceof Error && 'statusCode' in error &&
+        typeof error.statusCode === 'number' && error.statusCode >= 400 && error.statusCode < 500) {
+      throw error;
+    }
+    req.log.error({ err: error }, 'request failed');
+    return reply.code(500).send({ error: 'Internal server error' });
+  });
+
   // Liveness: the process is up. Kubernetes restarts the pod if this fails.
   app.get('/health', async () => ({ status: 'ok' }));
 
