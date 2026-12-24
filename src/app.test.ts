@@ -236,3 +236,12 @@ test('job lookup works beyond the newest 100 and validates IDs', async (t) => {
     assert.equal((await app.inject(`/jobs/${id}`)).statusCode, 400);
   }
 });
+
+test('concurrent MemoryStore claims assign each job to only one worker', async () => {
+  const store = new MemoryStore();
+  const jobs = await Promise.all([1, 2, 3].map((i) => store.create({ i })));
+  const claims = await Promise.all(Array.from({ length: 5 }, () => store.claimNext()));
+  const ids = claims.flatMap((job) => job ? [job.id] : []);
+  assert.deepEqual(ids.sort((a, b) => a - b), jobs.map((job) => job.id));
+  assert.equal(claims.filter((job) => job === null).length, 2);
+});
