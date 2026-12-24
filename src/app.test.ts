@@ -188,3 +188,17 @@ test('request metrics stay isolated across app instances', async (t) => {
   assert.match(b, /route="\/jobs"/);
   assert.doesNotMatch(b, /route="\/health"/);
 });
+
+test('oversized jobs return 413 without entering the queue', async (t) => {
+  const store = new MemoryStore();
+  const app = buildApp(store);
+  t.after(() => app.close());
+
+  const res = await app.inject({
+    method: 'POST',
+    url: '/jobs',
+    payload: { data: 'x'.repeat(1024 * 1024) },
+  });
+  assert.equal(res.statusCode, 413);
+  assert.deepEqual(await store.list(), []);
+});
