@@ -1,6 +1,6 @@
-# platform-lab
+# QueueHarbor
 
-A small service that covers the platform side of running an app. It has a Fastify API, a PostgreSQL database, and a worker that processes jobs from a queue stored in the database. The same app is deployed to AWS with Terraform, runs on Kubernetes through plain manifests and a Helm chart, and is monitored with Prometheus and Grafana.
+QueueHarbor is a background job queue backed by PostgreSQL. Submit a JSON payload through the Fastify API and track its status as workers claim and complete jobs. The sample worker simulates processing with a short delay. Prometheus and Grafana expose request rates and latency.
 
 ## What is in it
 
