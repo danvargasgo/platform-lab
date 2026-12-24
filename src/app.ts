@@ -37,7 +37,10 @@ export function buildApp(store: JobStore) {
     return reply.code(201).send(job);
   });
 
-  app.get('/jobs', async () => store.list());
+  app.get('/jobs', async (_req, reply) => {
+    reply.header('cache-control', 'no-store');
+    return store.list();
+  });
 
   return app;
 }

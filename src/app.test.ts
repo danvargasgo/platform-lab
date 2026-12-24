@@ -202,3 +202,19 @@ test('oversized jobs return 413 without entering the queue', async (t) => {
   assert.equal(res.statusCode, 413);
   assert.deepEqual(await store.list(), []);
 });
+
+test('job listings disable caching and reflect worker progress', async (t) => {
+  const store = new MemoryStore();
+  const app = buildApp(store);
+  t.after(() => app.close());
+  await store.create({ task: 'resize' });
+
+  const readStatus = async () => {
+    const res = await app.inject({ method: 'GET', url: '/jobs' });
+    assert.equal(res.headers['cache-control'], 'no-store');
+    return res.json()[0].status;
+  };
+  assert.equal(await readStatus(), 'queued');
+  await store.claimNext();
+  assert.equal(await readStatus(), 'running');
+});
