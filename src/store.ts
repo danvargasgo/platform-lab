@@ -9,6 +9,7 @@ export type Job = {
 export interface JobStore {
   ping(): Promise<void>;
   create(payload: unknown): Promise<Job>;
+  get(id: number): Promise<Job | null>;
   list(): Promise<Job[]>;
   claimNext(): Promise<Job | null>;
   complete(id: number): Promise<void>;
@@ -25,6 +26,10 @@ export class MemoryStore implements JobStore {
     const job: Job = { id: this.nextId++, payload, status: 'queued' };
     this.jobs.push(structuredClone(job));
     return job;
+  }
+
+  async get(id: number) {
+    return structuredClone(this.jobs.find((job) => job.id === id) ?? null);
   }
 
   async list() {
@@ -101,6 +106,11 @@ export class PgStore implements JobStore {
       [JSON.stringify(payload)],
     );
     return rows[0] as Job;
+  }
+
+  async get(id: number): Promise<Job | null> {
+    const { rows } = await this.pool.query('SELECT id, payload, status FROM jobs WHERE id = $1', [id]);
+    return rows[0] ?? null;
   }
 
   async list() {

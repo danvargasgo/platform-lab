@@ -34,12 +34,24 @@ export function buildApp(store: JobStore) {
       return reply.code(400).send({ error: 'JSON body required' });
     }
     const job = await store.create(req.body);
-    return reply.code(201).send(job);
+    return reply.header('location', `/jobs/${job.id}`).code(201).send(job);
   });
 
   app.get('/jobs', async (_req, reply) => {
     reply.header('cache-control', 'no-store');
     return store.list();
+  });
+
+  app.get<{ Params: { id: string } }>('/jobs/:id', async (req, reply) => {
+    reply.header('cache-control', 'no-store');
+    const { id } = req.params;
+    // PostgreSQL SERIAL IDs are positive signed 32-bit integers.
+    if (!/^[1-9][0-9]*$/.test(id) || Number(id) > 2147483647) {
+      return reply.code(400).send({ error: 'Invalid job ID' });
+    }
+    const job = await store.get(Number(id));
+    if (!job) return reply.code(404).send({ error: 'Job not found' });
+    return job;
   });
 
   return app;

@@ -218,3 +218,21 @@ test('job listings disable caching and reflect worker progress', async (t) => {
   await store.claimNext();
   assert.equal(await readStatus(), 'running');
 });
+
+test('job lookup works beyond the newest 100 and validates IDs', async (t) => {
+  const store = new MemoryStore();
+  const app = buildApp(store);
+  t.after(() => app.close());
+  const created = await app.inject({ method: 'POST', url: '/jobs', payload: { task: 'resize' } });
+  const url = created.headers.location;
+  assert.equal(url, '/jobs/1');
+  for (let i = 0; i < 100; i++) await store.create({ i });
+  await store.claimNext();
+  const res = await app.inject({ method: 'GET', url });
+  assert.equal(res.headers['cache-control'], 'no-store');
+  assert.deepEqual(res.json(), { ...created.json(), status: 'running' });
+  assert.equal((await app.inject('/jobs/102')).statusCode, 404);
+  for (const id of ['0', '1.5', 'abc', '2147483648']) {
+    assert.equal((await app.inject(`/jobs/${id}`)).statusCode, 400);
+  }
+});

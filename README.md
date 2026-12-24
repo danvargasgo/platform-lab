@@ -4,7 +4,7 @@ QueueHarbor is a background job queue backed by PostgreSQL. Submit a JSON payloa
 
 ## What is in it
 
-- src/app.ts: the API. GET /health (liveness), GET /ready (readiness, checks the database), POST /jobs, GET /jobs, GET /metrics (Prometheus).
+- src/app.ts: the API. GET /health (liveness), GET /ready (readiness, checks the database), POST /jobs, GET /jobs, GET /jobs/:id, GET /metrics (Prometheus).
 - src/metrics.ts: a request duration histogram labelled by method, route pattern and status code, plus default process metrics.
 - src/worker.ts: a worker that claims queued jobs and marks them done. It uses SELECT ... FOR UPDATE SKIP LOCKED so several workers never take the same job.
 - Dockerfile: three stages (build, production dependencies, runtime). The final image runs as a non root user and has a health check.
@@ -34,7 +34,7 @@ Then, in another terminal:
 {"id":1,"payload":{"task":"resize"},"status":"queued"}
 ```
 
-Run `curl localhost:3000/jobs` again and match the returned ID. The worker moves the job from `queued` through `running` to `done`, so a quick job may already be done on the first check. The list shows the 100 newest jobs in descending ID order. An older job can fall off the list while it is still queued.
+Use the path in the `Location` response header to track a single job, for example `curl localhost:3000/jobs/1`. This works even after the job leaves the list returned by `GET /jobs`. The worker moves the job from `queued` through `running` to `done`, so a quick job may already be done on the first check. The list shows the 100 newest jobs in descending ID order. An older job can fall off the list while it is still queued.
 
 ## Design decisions
 
