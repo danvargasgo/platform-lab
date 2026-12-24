@@ -245,3 +245,21 @@ test('concurrent MemoryStore claims assign each job to only one worker', async (
   assert.deepEqual(ids.sort((a, b) => a - b), jobs.map((job) => job.id));
   assert.equal(claims.filter((job) => job === null).length, 2);
 });
+
+test('metrics distinguish readiness failures from successful recovery', async (t) => {
+  const store = new MemoryStore();
+  const app = buildApp(store);
+  t.after(() => app.close());
+  store.ping = async () => { throw new Error('offline'); };
+  await app.inject('/ready');
+  store.ping = async () => {};
+  await app.inject('/ready');
+
+  const { body } = await app.inject('/metrics');
+  const counts = body.split('\n').filter((line) =>
+    line.startsWith('http_request_duration_seconds_count{') && line.includes('route="/ready"')
+  );
+  assert.equal(counts.length, 2);
+  assert.ok(counts.some((line) => line.endsWith('status_code="503"} 1')));
+  assert.ok(counts.some((line) => line.endsWith('status_code="200"} 1')));
+});
