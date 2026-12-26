@@ -80,7 +80,8 @@ export class PgStore implements JobStore {
   private async createTable() {
     const client = await this.pool.connect();
     try {
-      await client.query('SELECT pg_advisory_lock(727274)');
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(727274)');
       await client.query(`
         CREATE TABLE IF NOT EXISTS jobs (
           id SERIAL PRIMARY KEY,
@@ -90,10 +91,13 @@ export class PgStore implements JobStore {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )
       `);
-    } finally {
-      await client.query('SELECT pg_advisory_unlock(727274)').catch(() => {});
-      client.release();
+      await client.query('COMMIT');
+    } catch (error) {
+      // Discard the connection so a failed transaction cannot return to the pool.
+      client.release(true);
+      throw error;
     }
+    client.release();
   }
 
   async ping() {

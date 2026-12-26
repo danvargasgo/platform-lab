@@ -20,7 +20,7 @@ const store = new PgStore('');
 const locker = new pg.Client({ statement_timeout: 3000 });
 try {
   await locker.connect();
-  await store.init(1);
+  await Promise.all([store.init(1), store.init(1)]);
   const first = await store.create({ task: 'resize' });
   const second = await store.create({ task: 'notify' });
   await locker.query('BEGIN');
