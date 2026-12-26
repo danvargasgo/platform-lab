@@ -51,9 +51,8 @@ test('creating a job without a body fails', async () => {
 test('metrics count requests by route pattern and leave out /metrics itself', async (t) => {
   const app = buildApp(new MemoryStore());
   t.after(() => app.close());
-  app.get('/items/:id', async () => ({ ok: true }));
-  await app.inject({ method: 'GET', url: '/items/123' });
-  await app.inject({ method: 'GET', url: '/items/456' });
+  await app.inject({ method: 'GET', url: '/jobs/123' });
+  await app.inject({ method: 'GET', url: '/jobs/456' });
   await app.inject({ method: 'GET', url: '/jobs' });
   await app.inject({ method: 'POST', url: '/jobs' });
   await app.inject({ method: 'GET', url: '/nope' });
@@ -65,8 +64,8 @@ test('metrics count requests by route pattern and leave out /metrics itself', as
   assert.match(res.headers['content-type'] as string, /text\/plain/);
   assert.match(res.body, /http_request_duration_seconds_count\{method="GET",route="\/jobs",status_code="200"\} 1/);
   assert.match(res.body, /http_request_duration_seconds_count\{method="POST",route="\/jobs",status_code="400"\} 1/);
-  assert.match(res.body, /http_request_duration_seconds_count\{method="GET",route="\/items\/:id",status_code="200"\} 2$/m);
-  assert.doesNotMatch(res.body, /route="\/items\/\d+/);
+  assert.match(res.body, /http_request_duration_seconds_count\{method="GET",route="\/jobs\/:id",status_code="404"\} 2$/m);
+  assert.doesNotMatch(res.body, /route="\/jobs\/\d+/);
   assert.match(res.body, /route="unmatched",status_code="404"/);
   assert.doesNotMatch(res.body, /route="\/metrics"/);
   assert.match(res.body, /process_cpu_user_seconds_total/);
