@@ -45,7 +45,7 @@ export class MemoryStore implements JobStore {
 
   async complete(id: number) {
     const job = this.jobs.find((j) => j.id === id);
-    if (job) job.status = 'done';
+    if (job?.status === 'running') job.status = 'done';
   }
 
   async close() {}
@@ -132,7 +132,7 @@ export class PgStore implements JobStore {
   }
 
   async complete(id: number) {
-    await this.pool.query("UPDATE jobs SET status = 'done', updated_at = now() WHERE id = $1", [id]);
+    await this.pool.query("UPDATE jobs SET status = 'done', updated_at = now() WHERE id = $1 AND status = 'running'", [id]);
   }
 
   async close() {

@@ -263,3 +263,15 @@ test('metrics distinguish readiness failures from successful recovery', async (t
   assert.ok(counts.some((line) => line.endsWith('status_code="503"} 1')));
   assert.ok(counts.some((line) => line.endsWith('status_code="200"} 1')));
 });
+
+test('completion cannot skip queued work or reopen finished jobs', async () => {
+  const store = new MemoryStore();
+  const { id } = await store.create({ task: 'resize' });
+  await store.complete(id);
+  assert.equal((await store.get(id))?.status, 'queued');
+  assert.equal((await store.claimNext())?.id, id);
+  await store.complete(id);
+  await store.complete(id);
+  assert.equal((await store.get(id))?.status, 'done');
+  assert.equal(await store.claimNext(), null);
+});
