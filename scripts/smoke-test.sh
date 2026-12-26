@@ -7,12 +7,12 @@ BASE=${1:-http://localhost:8080}
 curl -fsS "$BASE/health" > /dev/null
 curl -fsS "$BASE/ready" > /dev/null
 
-ID=$(curl -fsS -X POST "$BASE/jobs" -H 'content-type: application/json' -d '{"task":"smoke"}' \
-  | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
+created=$(curl -fsS -X POST "$BASE/jobs" -H 'content-type: application/json' -d '{"task":"smoke"}')
+ID=$(printf '%s' "$created" | jq -er '.id | numbers | select(. > 0 and . == floor)')
 [ -n "$ID" ] || { echo "job was not created"; exit 1; }
 
 for _ in $(seq 1 30); do
-  if curl -fsS "$BASE/jobs" | grep -q "\"id\":$ID,\"payload\":{[^}]*},\"status\":\"done\""; then
+  if curl -fsS "$BASE/jobs/$ID" | jq -e --argjson id "$ID" '.id == $id and .status == "done"' >/dev/null; then
     echo "job $ID done"
     exit 0
   fi

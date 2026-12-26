@@ -13,7 +13,7 @@ QueueHarbor is a background job queue backed by PostgreSQL. Submit a JSON payloa
 - .github/workflows/kubernetes.yml: lints the Helm chart, starts a throwaway kind cluster in the runner, installs the chart, runs the smoke test, then upgrades and rolls back the release.
 - .github/workflows/terraform.yml: format, validate and plan on every pull request, logging in to AWS through GitHub OIDC with a read only role.
 - k8s: plain manifests for a local kind cluster. helm/platform-lab: the same thing as a Helm chart. monitoring: values for Prometheus and Grafana.
-- scripts/smoke-test.sh: creates a job and waits until a worker finishes it. Works against any running copy of the API.
+- scripts/smoke-test.sh: creates a job and waits until a worker finishes it. Requires curl and jq. It polls the job by ID even when newer jobs fill the list.
 
 ## Run it
 
