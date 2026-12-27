@@ -23,11 +23,20 @@ try {
   await Promise.all([store.init(1), store.init(1)]);
   const first = await store.create({ task: 'resize' });
   const second = await store.create({ task: 'notify' });
+  await store.complete(first.id);
+  assert.deepEqual(await store.get(first.id), first);
   await locker.query('BEGIN');
   await locker.query('SELECT id FROM jobs WHERE id = $1 FOR UPDATE', [first.id]);
   assert.equal((await store.claimNext())?.id, second.id);
   await locker.query('ROLLBACK');
   await store.complete(second.id);
+  const updatedAt = async () => {
+    const result = await locker.query('SELECT updated_at::text FROM jobs WHERE id = $1', [second.id]);
+    return result.rows[0].updated_at;
+  };
+  const completedAt = await updatedAt();
+  await store.complete(second.id);
+  assert.equal(await updatedAt(), completedAt);
   assert.equal((await store.get(second.id))?.status, 'done');
   assert.equal((await store.claimNext())?.id, first.id);
   assert.equal(await store.claimNext(), null);
