@@ -21,6 +21,7 @@ export function buildApp(store: JobStore) {
 
   // Readiness: the process can serve traffic, which means the database answers.
   app.get('/ready', async (_req, reply) => {
+    reply.header('cache-control', 'no-store');
     try {
       await store.ping();
       return { status: 'ready' };

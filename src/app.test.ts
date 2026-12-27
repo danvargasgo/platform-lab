@@ -20,6 +20,7 @@ test('database outages affect readiness while the process stays live', async (t)
   t.after(() => app.close());
 
   const outage = await app.inject({ method: 'GET', url: '/ready' });
+  assert.equal(outage.headers['cache-control'], 'no-store');
   assert.equal(outage.statusCode, 503);
   assert.deepEqual(outage.json(), { status: 'database unavailable' });
 
@@ -28,6 +29,7 @@ test('database outages affect readiness while the process stays live', async (t)
 
   available = true;
   const recovered = await app.inject({ method: 'GET', url: '/ready' });
+  assert.equal(recovered.headers['cache-control'], 'no-store');
   assert.equal(recovered.statusCode, 200);
   assert.deepEqual(recovered.json(), { status: 'ready' });
 });
