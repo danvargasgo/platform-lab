@@ -38,6 +38,34 @@ Use the path in the `Location` response header to track a single job, for exampl
 
 Run `sh scripts/test-postgres.sh` to verify worker locking against a temporary database. Install PostgreSQL locally with `initdb` and `pg_ctl` on your PATH. The script starts a private Unix socket and removes its database on exit.
 
+## Try the API without Docker
+
+After installing dependencies, run this from the repository root. It sends requests directly to Fastify and simulates one worker cycle in memory. The process opens no port and discards the jobs when it exits.
+
+```sh
+NODE_ENV=test node --import tsx --input-type=module <<'JS'
+import { buildApp } from './src/app.ts';
+import { MemoryStore } from './src/store.ts';
+
+const store = new MemoryStore();
+const app = buildApp(store);
+try {
+  const created = await app.inject({ method: 'POST', url: '/jobs', payload: { task: 'resize' } });
+  const path = created.headers.location;
+  const status = async () => (await app.inject(path)).json().status;
+  console.log(await status());
+  const job = await store.claimNext();
+  console.log(await status());
+  await store.complete(job.id);
+  console.log(await status());
+} finally {
+  await app.close();
+}
+JS
+```
+
+The three lines show `queued`, `running`, then `done`.
+
 ## Design decisions
 
 - **Liveness and readiness are separate.** `/health` only says the process is up, so Kubernetes restarts the pod when it fails. `/ready` also checks the database, so a pod without a database is taken out of the Service but not restarted.
