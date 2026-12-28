@@ -40,6 +40,12 @@ try {
   assert.equal((await store.get(second.id))?.status, 'done');
   assert.equal((await store.claimNext())?.id, first.id);
   assert.equal(await store.claimNext(), null);
+
+  const recent = [];
+  for (let i = 0; i < 100; i++) recent.push(await store.create({ i }));
+  assert.deepEqual(await store.list(), recent.reverse());
+  assert.deepEqual(await store.get(second.id), { ...second, status: 'done' });
+  assert.equal(await store.get(2147483647), null);
 } finally {
   await locker.end();
   await store.close();
