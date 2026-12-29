@@ -41,6 +41,14 @@ try {
   assert.equal((await store.claimNext())?.id, first.id);
   assert.equal(await store.claimNext(), null);
 
+  for (const payload of [false, 0, '', ['café', null], { nested: { enabled: false } }]) {
+    const job = await store.create(payload);
+    assert.deepEqual(job.payload, payload);
+    assert.deepEqual(await store.claimNext(), { ...job, status: 'running' });
+    await store.complete(job.id);
+    assert.deepEqual(await store.get(job.id), { ...job, status: 'done' });
+  }
+
   const recent = [];
   for (let i = 0; i < 100; i++) recent.push(await store.create({ i }));
   assert.deepEqual(await store.list(), recent.reverse());
