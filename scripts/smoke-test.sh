@@ -8,8 +8,12 @@ curl -fsS --max-time 5 "$BASE/health" > /dev/null
 curl -fsS --max-time 5 "$BASE/ready" > /dev/null
 
 created=$(curl -fsS --max-time 5 -X POST "$BASE/jobs" -H 'content-type: application/json' -d '{"task":"smoke"}')
-ID=$(printf '%s' "$created" | jq -er '.id | numbers | select(. > 0 and . == floor)')
-[ -n "$ID" ] || { echo "job was not created"; exit 1; }
+if ! ID=$(printf '%s' "$created" | jq -ser '
+  select(length == 1) | .[0].id | numbers | select(. > 0 and . <= 2147483647 and . == floor)
+'); then
+  echo "POST /jobs did not return a valid job ID" >&2
+  exit 1
+fi
 
 deadline=$(( $(date +%s) + 30 ))
 while true; do
