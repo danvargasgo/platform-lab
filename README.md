@@ -38,6 +38,17 @@ Use the path in the `Location` response header to track a single job, for exampl
 
 Run `sh scripts/test-postgres.sh` to verify worker locking against a temporary database. Install PostgreSQL locally with `initdb` and `pg_ctl` on your PATH. The script starts a private Unix socket and removes its database on exit.
 
+## Troubleshoot job requests
+
+| Response | What to check |
+| --- | --- |
+| 400 on `POST /jobs` | Send a JSON body other than `null`. Values such as `false` and `0` are valid. |
+| 413 on `POST /jobs` | Reduce the encoded body to at most 1 MiB, including JSON syntax. |
+| 400 on `GET /jobs/:id` | Use a decimal ID from 1 through 2147483647 without leading zeros. |
+| 404 on `GET /jobs/:id` | The ID is valid but no job matches it. Check the original `Location` header. |
+
+If a submission times out, sending it again can create a duplicate. Each successful POST creates a new job, even with an identical payload.
+
 ## Try the API without Docker
 
 After installing dependencies, run this from the repository root. It sends requests directly to Fastify and simulates one worker cycle in memory. The process opens no port and discards the jobs when it exits.
