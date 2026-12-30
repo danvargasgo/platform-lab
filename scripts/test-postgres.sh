@@ -49,6 +49,14 @@ try {
     assert.deepEqual(await store.get(job.id), { ...job, status: 'done' });
   }
 
+  const batch = await Promise.all([1, 2, 3].map((i) => store.create({ i })));
+  const claims = await Promise.all(Array.from({ length: 5 }, () => store.claimNext()));
+  const claimed = claims.filter(Boolean);
+  assert.equal(claimed.length, batch.length);
+  assert.deepEqual(new Set(claimed.map((job) => job.id)), new Set(batch.map((job) => job.id)));
+  assert.ok(claimed.every((job) => job.status === 'running'));
+  assert.equal(await store.claimNext(), null);
+
   const recent = [];
   for (let i = 0; i < 100; i++) recent.push(await store.create({ i }));
   assert.deepEqual(await store.list(), recent.reverse());
