@@ -1,3 +1,4 @@
+import { completeWithRetry } from './completion.js';
 import { PgStore } from './store.js';
 
 const url = process.env.DATABASE_URL;
@@ -31,7 +32,7 @@ while (running) {
   }
   console.log(JSON.stringify({ msg: 'processing job', id: job.id }));
   await sleep(500); // stand in for real work
-  await store.complete(job.id);
+  await completeWithRetry(store, job.id);
   console.log(JSON.stringify({ msg: 'job done', id: job.id }));
 }
 

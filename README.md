@@ -72,7 +72,7 @@ The three lines show `queued`, `running`, then `done`.
 - **The Dockerfile copies `package.json` before the source.** The dependency layer is cached and only rebuilds when dependencies change.
 - **The image runs as a non root user.** A compromised process gets no privileges on the container or a mounted volume.
 - **`SELECT ... FOR UPDATE SKIP LOCKED` in the worker.** Several workers can claim jobs at once and none takes a job another one already holds.
-- **Graceful shutdown.** On SIGTERM the API stops accepting connections and waits for active requests. The worker finishes its current job before exiting. If a worker crashes after claiming a job, the job can remain `running` indefinitely. Workers only claim `queued` jobs, and there is no automatic retry or lease expiry.
+- **Graceful shutdown.** On SIGTERM the API stops accepting connections and waits for active requests. The worker finishes its current job before exiting. If a worker crashes after claiming a job, the job can remain `running` indefinitely. Workers only claim `queued` jobs, and the worker retries only the completion write (three attempts total). There is no automatic replay or lease expiry.
 
 ## Infrastructure (Terraform)
 
