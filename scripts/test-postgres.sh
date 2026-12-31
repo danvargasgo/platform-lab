@@ -14,6 +14,7 @@ pg_ctl -D "$dir/data" -l "$dir/log" -o "-h '' -k $dir" -w start
 PGOPTIONS="-c statement_timeout=5000" PGPORT=5432 PGHOST="$dir" PGUSER=postgres PGDATABASE=postgres node --import tsx --input-type=module <<'JS'
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import { completeWithRetry } from './src/completion.ts';
 import { PgStore } from './src/store.ts';
 
 const store = new PgStore('');
@@ -48,6 +49,19 @@ try {
     await store.complete(job.id);
     assert.deepEqual(await store.get(job.id), { ...job, status: 'done' });
   }
+
+  const pending = await store.create({ task: 'lost-ack' });
+  assert.equal((await store.claimNext()).id, pending.id);
+  let attempts = 0;
+  await completeWithRetry({
+    async complete(id) {
+      await store.complete(id);
+      if (++attempts === 1) throw new Error('response lost after commit');
+    },
+  }, pending.id, 0);
+  assert.equal(attempts, 2);
+  assert.equal((await store.get(pending.id)).status, 'done');
+  assert.equal(await store.claimNext(), null);
 
   const batch = await Promise.all([1, 2, 3].map((i) => store.create({ i })));
   const claims = await Promise.all(Array.from({ length: 5 }, () => store.claimNext()));
