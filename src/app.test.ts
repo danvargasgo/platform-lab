@@ -276,3 +276,16 @@ test('completion cannot skip queued work or reopen finished jobs', async () => {
   assert.equal((await store.get(id))?.status, 'done');
   assert.equal(await store.claimNext(), null);
 });
+
+test('responses expose distinct server-generated request IDs even on errors', async (t) => {
+  const app = buildApp(new MemoryStore());
+  t.after(() => app.close());
+  const headers = { 'x-request-id': 'client-supplied' };
+  const ok = await app.inject({ url: '/health', headers });
+  const missing = await app.inject({ url: '/jobs/1', headers });
+  assert.equal(missing.statusCode, 404);
+  for (const res of [ok, missing]) {
+    assert.match(String(res.headers['x-request-id']), /^[a-f0-9-]{36}$/);
+  }
+  assert.notEqual(ok.headers['x-request-id'], missing.headers['x-request-id']);
+});

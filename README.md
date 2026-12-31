@@ -40,6 +40,8 @@ Run `sh scripts/test-postgres.sh` to verify worker locking against a temporary d
 
 ## Troubleshoot job requests
 
+Use `curl -i` to see the `X-Request-Id` response header. Search for that value in the API logs under `reqId` to trace a single request.
+
 | Response | What to check |
 | --- | --- |
 | 400 on `POST /jobs` | Send a JSON body other than `null`. Values such as `false` and `0` are valid. |

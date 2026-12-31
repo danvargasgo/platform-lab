@@ -1,9 +1,14 @@
+import { randomUUID } from 'node:crypto';
 import Fastify from 'fastify';
 import { registerMetrics } from './metrics.js';
 import type { JobStore } from './store.js';
 
 export function buildApp(store: JobStore) {
-  const app = Fastify({ logger: process.env.NODE_ENV !== 'test' });
+  const app = Fastify({ genReqId: () => randomUUID(), logger: process.env.NODE_ENV !== 'test' });
+
+  app.addHook('onRequest', async (req, reply) => {
+    reply.header('x-request-id', req.id);
+  });
 
   registerMetrics(app);
 
