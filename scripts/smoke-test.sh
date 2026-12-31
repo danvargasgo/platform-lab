@@ -4,6 +4,13 @@
 set -eu
 BASE=${1:-http://localhost:8080}
 
+for tool in curl jq date sleep; do
+  command -v "$tool" >/dev/null 2>&1 || {
+    echo "Smoke test requires $tool on PATH" >&2
+    exit 1
+  }
+done
+
 curl -fsS --max-time 5 "$BASE/health" > /dev/null
 curl -fsS --max-time 5 "$BASE/ready" > /dev/null
 
