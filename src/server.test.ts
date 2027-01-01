@@ -14,3 +14,16 @@ test('invalid ports fail before database initialization', () => {
     assert.doesNotMatch(result.stderr, /database not ready/);
   }
 });
+
+test('API and worker fail fast without a database URL', () => {
+  for (const entry of ['server', 'worker']) {
+    const result = spawnSync(process.execPath, ['--import', 'tsx', `src/${entry}.ts`], {
+      env: { ...process.env, DATABASE_URL: '' },
+      encoding: 'utf8',
+      timeout: 5000,
+    });
+    assert.equal(result.status, 1, entry);
+    assert.match(result.stderr, /Error: DATABASE_URL is required/);
+    assert.doesNotMatch(result.stderr, /database not ready/);
+  }
+});
