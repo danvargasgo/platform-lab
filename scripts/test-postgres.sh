@@ -29,6 +29,8 @@ try {
   await locker.query('BEGIN');
   await locker.query('SELECT id FROM jobs WHERE id = $1 FOR UPDATE', [first.id]);
   assert.equal((await store.claimNext())?.id, second.id);
+  // Only the locked row remains queued. A competing worker must return immediately.
+  assert.equal(await store.claimNext(), null);
   await locker.query('ROLLBACK');
   await store.complete(second.id);
   const updatedAt = async () => {
