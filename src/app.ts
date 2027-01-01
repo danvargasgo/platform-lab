@@ -43,9 +43,13 @@ export function buildApp(store: JobStore) {
     return reply.header('location', `/jobs/${job.id}`).code(201).send(job);
   });
 
-  app.get('/jobs', async (_req, reply) => {
+  app.get<{ Querystring: { limit?: unknown } }>('/jobs', async (req, reply) => {
     reply.header('cache-control', 'no-store');
-    return store.list();
+    const { limit = '100' } = req.query;
+    if (typeof limit !== 'string' || !/^(?:[1-9][0-9]?|100)$/.test(limit)) {
+      return reply.code(400).send({ error: 'limit must be an integer from 1 to 100' });
+    }
+    return store.list(Number(limit));
   });
 
   app.get<{ Params: { id: string } }>('/jobs/:id', async (req, reply) => {

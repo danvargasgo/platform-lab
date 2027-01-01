@@ -34,7 +34,7 @@ Then, in another terminal:
 {"id":1,"payload":{"task":"resize"},"status":"queued"}
 ```
 
-Use the path in the `Location` response header to track a single job, for example `curl localhost:3000/jobs/1`. This works even after the job leaves the list returned by `GET /jobs`. The worker moves the job from `queued` through `running` to `done`, so a quick job may already be done on the first check. The list shows the 100 newest jobs in descending ID order. An older job can fall off the list while it is still queued.
+Use the path in the `Location` response header to track a single job, for example `curl localhost:3000/jobs/1`. This works even after the job leaves the list returned by `GET /jobs`. The worker moves the job from `queued` through `running` to `done`, so a quick job may already be done on the first check. The list defaults to the 100 newest jobs in descending ID order. Use `GET /jobs?limit=5` for the latest five. The limit accepts integers from 1 to 100. An older job can fall off the list while it is still queued.
 
 Run `sh scripts/test-postgres.sh` to verify worker locking against a temporary database. Install PostgreSQL locally with `initdb` and `pg_ctl` on your PATH. The script starts a private Unix socket and removes its database on exit.
 

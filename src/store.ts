@@ -10,7 +10,7 @@ export interface JobStore {
   ping(): Promise<void>;
   create(payload: unknown): Promise<Job>;
   get(id: number): Promise<Job | null>;
-  list(): Promise<Job[]>;
+  list(limit?: number): Promise<Job[]>;
   claimNext(): Promise<Job | null>;
   complete(id: number): Promise<void>;
   close(): Promise<void>;
@@ -32,8 +32,8 @@ export class MemoryStore implements JobStore {
     return structuredClone(this.jobs.find((job) => job.id === id) ?? null);
   }
 
-  async list() {
-    return structuredClone(this.jobs.slice(-100).reverse());
+  async list(limit = 100) {
+    return structuredClone(this.jobs.slice(-limit).reverse());
   }
 
   async claimNext() {
@@ -117,8 +117,8 @@ export class PgStore implements JobStore {
     return rows[0] ?? null;
   }
 
-  async list() {
-    const { rows } = await this.pool.query('SELECT id, payload, status FROM jobs ORDER BY id DESC LIMIT 100');
+  async list(limit = 100) {
+    const { rows } = await this.pool.query('SELECT id, payload, status FROM jobs ORDER BY id DESC LIMIT $1', [limit]);
     return rows as Job[];
   }
 

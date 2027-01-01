@@ -289,3 +289,16 @@ test('responses expose distinct server-generated request IDs even on errors', as
   }
   assert.notEqual(ok.headers['x-request-id'], missing.headers['x-request-id']);
 });
+
+test('job list limits select the newest jobs and reject ambiguous values', async (t) => {
+  const store = new MemoryStore();
+  const app = buildApp(store);
+  t.after(() => app.close());
+  await store.create('older');
+  const newest = await store.create('newer');
+  assert.deepEqual((await app.inject('/jobs?limit=1')).json(), [newest]);
+  assert.equal((await app.inject('/jobs?limit=100')).statusCode, 200);
+  for (const limit of ['', '0', '-1', '1.5', '101', '1&limit=2']) {
+    assert.equal((await app.inject(`/jobs?limit=${limit}`)).statusCode, 400);
+  }
+});

@@ -74,6 +74,7 @@ try {
   const recent = [];
   for (let i = 0; i < 100; i++) recent.push(await store.create({ i }));
   assert.deepEqual(await store.list(), recent.reverse());
+  assert.deepEqual(await store.list(3), recent.slice(0, 3));
   assert.deepEqual(await store.get(second.id), { ...second, status: 'done' });
   assert.equal(await store.get(2147483647), null);
 } finally {
