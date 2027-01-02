@@ -3,6 +3,10 @@ import Fastify from 'fastify';
 import { registerMetrics } from './metrics.js';
 import type { JobStore } from './store.js';
 
+function validJobId(id: unknown): id is string {
+  return typeof id === 'string' && /^[1-9][0-9]*$/.test(id) && Number(id) <= 2147483647;
+}
+
 export function buildApp(store: JobStore) {
   const app = Fastify({ genReqId: () => randomUUID(), logger: process.env.NODE_ENV !== 'test' });
 
@@ -43,20 +47,23 @@ export function buildApp(store: JobStore) {
     return reply.header('location', `/jobs/${job.id}`).code(201).send(job);
   });
 
-  app.get<{ Querystring: { limit?: unknown } }>('/jobs', async (req, reply) => {
+  app.get<{ Querystring: { limit?: unknown; before?: unknown } }>('/jobs', async (req, reply) => {
     reply.header('cache-control', 'no-store');
-    const { limit = '100' } = req.query;
+    const { limit = '100', before } = req.query;
     if (typeof limit !== 'string' || !/^(?:[1-9][0-9]?|100)$/.test(limit)) {
       return reply.code(400).send({ error: 'limit must be an integer from 1 to 100' });
     }
-    return store.list(Number(limit));
+    if (before !== undefined && !validJobId(before)) {
+      return reply.code(400).send({ error: 'Invalid before cursor' });
+    }
+    return store.list(Number(limit), before === undefined ? undefined : Number(before));
   });
 
   app.get<{ Params: { id: string } }>('/jobs/:id', async (req, reply) => {
     reply.header('cache-control', 'no-store');
     const { id } = req.params;
     // PostgreSQL SERIAL IDs are positive signed 32-bit integers.
-    if (!/^[1-9][0-9]*$/.test(id) || Number(id) > 2147483647) {
+    if (!validJobId(id)) {
       return reply.code(400).send({ error: 'Invalid job ID' });
     }
     const job = await store.get(Number(id));

@@ -302,3 +302,19 @@ test('job list limits select the newest jobs and reject ambiguous values', async
     assert.equal((await app.inject(`/jobs?limit=${limit}`)).statusCode, 400);
   }
 });
+
+test('before excludes the cursor and keeps pages stable across inserts', async (t) => {
+  const store = new MemoryStore();
+  const app = buildApp(store);
+  t.after(() => app.close());
+  for (let i = 0; i < 4; i++) await store.create({ i });
+  const page = await app.inject('/jobs?limit=2');
+  const cursor = page.json()[1].id;
+  await store.create('new');
+  const next = await app.inject(`/jobs?limit=2&before=${cursor}`);
+  assert.deepEqual(next.json().map((job: { id: number }) => job.id), [2, 1]);
+  assert.deepEqual((await app.inject('/jobs?before=1')).json(), []);
+  for (const value of ['0', 'abc', '2147483648', '1&before=2']) {
+    assert.equal((await app.inject(`/jobs?before=${value}`)).statusCode, 400);
+  }
+});

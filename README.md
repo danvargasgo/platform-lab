@@ -36,6 +36,8 @@ Then, in another terminal:
 
 Use the path in the `Location` response header to track a single job, for example `curl localhost:3000/jobs/1`. This works even after the job leaves the list returned by `GET /jobs`. The worker moves the job from `queued` through `running` to `done`, so a quick job may already be done on the first check. The list defaults to the 100 newest jobs in descending ID order. Use `GET /jobs?limit=5` for the latest five. The limit accepts integers from 1 to 100. An older job can fall off the list while it is still queued.
 
+For older jobs, pass the last ID from the previous page as `before`. For example, `GET /jobs?limit=5&before=42` returns up to five jobs with IDs below 42, newest first. Stop when the response is an empty array.
+
 Run `sh scripts/test-postgres.sh` to verify worker locking against a temporary database. Install PostgreSQL locally with `initdb` and `pg_ctl` on your PATH. The script starts a private Unix socket and removes its database on exit.
 
 ## Troubleshoot job requests
