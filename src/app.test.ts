@@ -155,11 +155,12 @@ test('MemoryStore isolates stored jobs from caller mutations', async () => {
 test('job endpoints keep database errors out of responses', async (t) => {
   const store = new MemoryStore();
   const fail = async () => { throw new Error('internal database detail'); };
-  store.create = store.list = fail;
+  store.create = store.list = store.get = fail;
   const app = buildApp(store);
   t.after(() => app.close());
 
   for (const res of [
+    await app.inject("/jobs/1"),
     await app.inject({ method: 'GET', url: '/jobs' }),
     await app.inject({ method: 'POST', url: '/jobs', payload: { task: 'resize' } }),
   ]) {
