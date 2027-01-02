@@ -22,6 +22,17 @@ const locker = new pg.Client({ statement_timeout: 3000 });
 try {
   await locker.connect();
   await Promise.all([store.init(1), store.init(1)]);
+  // Simulate a competing startup holding the schema lock.
+  await locker.query('BEGIN');
+  await locker.query('SELECT pg_advisory_xact_lock(727274)');
+  const blocked = new PgStore(`postgresql:///?host=${encodeURIComponent(process.env.PGHOST)}&options=-c%20lock_timeout%3D250ms`);
+  try {
+    await assert.rejects(blocked.init(1), { code: '55P03' });
+    await locker.query('ROLLBACK');
+    await blocked.init(1);
+  } finally {
+    await blocked.close();
+  }
   const first = await store.create({ task: 'resize' });
   const second = await store.create({ task: 'notify' });
   await store.complete(first.id);
